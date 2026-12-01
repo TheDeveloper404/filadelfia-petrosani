@@ -24,19 +24,6 @@ export function formatDateRo(dateString: string): string {
 }
 
 /**
- * Returns a short Romanian-formatted date string.
- * e.g. "23 mar. 2025"
- */
-export function formatDateShortRo(dateString: string): string {
-  const date = parseUtcDate(dateString);
-  return date.toLocaleDateString('ro-RO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-/**
  * Checks whether an event date is in the future (or today).
  */
 export function isUpcoming(dateString: string): boolean {

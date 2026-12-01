@@ -51,14 +51,3 @@ export function getHolidays(year: number): Holiday[] {
     { date: `${year}-12-26`, name: 'Crăciunul (a 2-a zi)', short: 'Crăciunul' },
   ];
 }
-
-/**
- * Returns a Map<"YYYY-MM-DD", Holiday> for fast lookup in calendar rendering.
- */
-export function getHolidayMap(year: number): Map<string, Holiday> {
-  const map = new Map<string, Holiday>();
-  for (const h of getHolidays(year)) {
-    map.set(h.date, h);
-  }
-  return map;
-}

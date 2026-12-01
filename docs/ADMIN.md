@@ -4,7 +4,7 @@
 
 Mergi la `https://filadelfia-petrosani.ro/admin` și introdu codul PIN.
 
-> Codul PIN se setează în Firebase și nu este stocat în cod.
+> Codul PIN se setează în variabila `ADMIN_PIN` din `.env` pe server (VPS) și nu este stocat în cod.
 
 ---
 
@@ -45,7 +45,7 @@ Fiecare serviciu are:
 - **Titlu** — numele serviciului
 - **Live** — bifat dacă se transmite pe YouTube
 
-> Modificările se salvează automat în Firebase și apar pe site imediat.
+> Modificările se salvează automat pe server (baza de date SQLite a site-ului) și apar pe site imediat.
 
 ---
 
