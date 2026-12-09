@@ -1,4 +1,4 @@
-# Ghid de administrare — filadelfia.live
+# Ghid de administrare — filadelfia-petrosani.ro
 
 ## Accesarea panoului de administrare
 
@@ -75,12 +75,6 @@ Pentru a adăuga sau modifica versete, editează fișierul JSON (necesită acces
 Planul anual de citire biblică este definit în `src/data/reading-plan.json`. Se avansează automat zilnic.
 
 Pentru a schimba planul, înlocuiește fișierul JSON cu noul plan (necesită acces tehnic).
-
----
-
-## Știri
-
-Știrile se încarcă automat de la **crestintotal.ro** (categorie creștină). Nu necesită intervenție — se actualizează la fiecare 2 ore.
 
 ---
 

@@ -1,104 +1,75 @@
-# Documentație tehnică — filadelfia.live
+# Documentație tehnică — filadelfia-petrosani.ro
 
 ## Stack
 
-| Tehnologie | Versiune | Rol |
+| Tehnologie | Versiune (`package.json`) | Rol |
 |---|---|---|
-| React | 18 | UI framework |
+| React | 19 | UI framework |
 | TypeScript | 5 | Type safety |
-| Vite | 5 | Build tool |
+| Vite | 8 | Build tool |
 | TailwindCSS | 3 | Styling |
-| React Router | 6 | Routing |
-| Firebase Realtime DB | 10 | Date dinamice (events, schedule) |
-| Playwright | latest | Teste e2e |
-| Vitest | latest | Teste unitare |
-| Vercel | — | Hosting & deploy |
+| React Router | 7 | Routing |
+| Hono + `@hono/node-server` | 4 / 2 | Server API (`server/index.ts`) |
+| SQLite (`node:sqlite`) | Node 26 pe server | Conținut editabil din Admin |
+| vite-plugin-pwa | 1 | PWA (service worker) |
+| Playwright | 1 | Teste e2e |
+| Vitest | 4 | Teste unitare |
+
+Hosting: VPS (nginx static + reverse-proxy `/api/*` către serverul Node, pm2). Nu mai folosește
+Firebase sau Vercel.
 
 ---
 
 ## Setup local
 
-### 1. Clonează repo-ul
 ```bash
 git clone <repo-url>
-cd filadelfia.live
+cd filadelfia-petrosani
 npm install
+npm run dev         # frontend, http://localhost:5173
+npm run dev:server  # server API, http://localhost:3001 — necesar pentru /api/*
 ```
 
-### 2. Variabile de mediu
-Creează un fișier `.env.local` în rădăcina proiectului:
-```env
-VITE_FIREBASE_DB_URL=https://<your-project>.firebasedatabase.app
-```
-
-### 3. Pornește dev server
-```bash
-npm run dev
-```
-Site-ul va fi disponibil la `http://localhost:5173`.
+Variabilele de mediu ale serverului (citite doar server-side, fără prefix `VITE_`) sunt listate în
+`README.md` §„Configurare".
 
 ---
 
 ## Structura proiectului
 
 ```
+api/                 handlere server montate de server/index.ts
+  live-status.ts, admin-login.ts, admin-logout.ts, db-read.ts, db-write.ts, contact.ts
+  _auth.ts, _db.ts, _slack-alert.ts   (helpere)
+server/index.ts      server Hono
 src/
-├── pages/          # O pagină = un fișier
-│   ├── HomePage.tsx
-│   ├── LivePage.tsx
-│   ├── ReadingPlanPage.tsx
-│   ├── ContactPage.tsx
-│   ├── StiriPage.tsx
-│   └── AdminPage.tsx
-├── components/     # Componente reutilizabile
-│   ├── ui/         # Componente de bază (Button, Card, etc.)
-│   ├── Nav.tsx
-│   ├── Footer.tsx
-│   ├── Layout.tsx
-│   ├── LivePlayer.tsx
-│   └── ...
-├── data/           # Date statice JSON
-│   ├── site-config.json   # Configurare generală
-│   ├── schedule.json      # Program servicii (default)
-│   ├── events.json        # Evenimente (default)
-│   ├── verses.json        # Versete zilnice
-│   ├── reading-plan.json  # Plan de citire biblic
-│   └── holidays.json      # Sărbători românești
+├── pages/           HomePage, LivePage, ReadingPlanPage, ContactPage, AdminPage, DespreNoi
+├── components/      Nav, Footer, Layout, LivePlayer, EventCard, MiniCalendar, ... + ui/
+├── data/            site-config, schedule, events, verses, reading-plan, holidays (.json)
 ├── lib/
-│   └── db.ts       # Wrapper Firebase (dbRead / dbWrite)
-├── utils/          # Logică pură, fără UI
-│   ├── date.ts
-│   ├── schedule.ts
-│   ├── verse.ts
-│   └── holidays.ts
-└── styles/
-    └── global.css
+│   ├── db.ts        dbRead / dbWrite — fetch către /api/db-read și /api/db-write
+│   └── utils.ts
+├── utils/           date.ts, schedule.ts, verse.ts, holidays.ts (logică pură)
+├── styles/          global.css, admin.css
+└── sw.ts            service worker
 ```
 
 ---
 
-## Firebase
+## Date (SQLite)
 
-### Structura bazei de date
-```
-/
-├── events/     # Array de evenimente custom adăugate din Admin
-├── schedule/   # Array de servicii modificate din Admin
-└── pin/        # PIN-ul de admin (hash)
-```
+Stocare key-value în SQLite (`api/_db.ts`), fișierul `./data/app.db` (sau `DB_PATH`).
 
-### Acces
-- **Citire publică**: events, schedule
-- **Scriere**: doar din Admin (protejat prin PIN)
+Chei permise (aceeași listă în `api/db-read.ts` și `api/db-write.ts`): `events`, `schedule`,
+`maintenanceBanner`, `announcementBanner`.
 
-### `dbRead` / `dbWrite`
+- **Citire publică**: `GET /api/db-read`.
+- **Scriere**: `/api/db-write`, doar cu sesiune de admin (cookie semnat emis de `/api/admin-login`).
+
 ```ts
 import { dbRead, dbWrite } from '@/lib/db';
 
-// Citire
 const events = await dbRead<Event[]>('events');
-
-// Scriere
 await dbWrite('events', updatedEvents);
 ```
 
@@ -106,39 +77,34 @@ await dbWrite('events', updatedEvents);
 
 ## Deploy
 
-Deploy-ul se face automat prin **Vercel** la fiecare push pe branch-ul `main`.
+Manual, pe VPS: build frontend + bundle server, copiate în `/var/www/filadelfia/`. Nu există
+deploy automat la push. Procedura completă stă în documentația internă a proiectului (nu în repo).
 
 ```bash
-git add .
-git commit -m "mesaj"
-git push origin main
-```
-
-Vercel detectează automat Vite și configurează build-ul.
-
-### Build manual
-```bash
-npm run build      # Generează dist/
-npm run preview    # Previzualizează build-ul local
+npm run build      # generează dist/
+npm run preview    # previzualizează build-ul local
 ```
 
 ---
 
 ## Teste
 
-### E2E (Playwright)
+### E2E (Playwright — proiectele `Desktop Chrome` și `Mobile Chrome`)
 ```bash
-npx playwright test                          # Toate testele
-npx playwright test --ui                     # Interfață grafică
-npx playwright test e2e/pages.spec.ts        # Un fișier specific
-npx playwright test --project="Mobile Chrome" # Doar mobile
-npx playwright test --update-snapshots       # Actualizează visual baselines
+npm run test:e2e                             # Desktop Chrome
+npm run test:e2e:visual                      # doar testele vizuale
+npx playwright test --project="Mobile Chrome" # doar mobile
+npx playwright test --update-snapshots       # actualizează visual baselines
 ```
 
 ### Unit (Vitest)
 ```bash
-npm run test
+npm test
 ```
+
+CI (`.github/workflows/ci.yml`) rulează gitleaks, `npm audit` (producție: high; tot: critical), `npm test`,
+`npm run check` și `npm run build`; nu rulează Playwright. Separat: `codeql.yml`, `semgrep.yml`, alerta
+Dependabot pe Slack.
 
 ---
 
@@ -154,16 +120,6 @@ Editează `src/data/site-config.json` pentru:
 
 ## Performanță
 
-- **FCP**: ~0.6s, **LCP**: ~0.8s, **CLS**: 0
-- Imagine hero preloaded (`/images/hero.webp`)
-- Firebase reads wrapped în `startTransition` pentru INP mai bun
-- Cache localStorage pentru events și schedule (fallback instant)
-- Visual snapshots actualizate automat în CI
-
----
-
-## Variabile de mediu necesare în Vercel
-
-| Variabilă | Descriere |
-|---|---|
-| `VITE_FIREBASE_DB_URL` | URL-ul bazei de date Firebase |
+- Imagine hero preloaded (`/images/hero.webp`, `index.html`)
+- Citirile de evenimente sunt aplicate în `startTransition` (`src/pages/HomePage.tsx`)
+- Cache `localStorage` pentru events și schedule (fallback instant)
